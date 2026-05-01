@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Karantina Günlüğü: Şehir Çöktü</title>
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#0b0c10;
+  color:#eaeaea;
+}
+#game{
+  max-width:950px;
+  margin:0 auto;
+  padding:20px;
+}
+#scene{
+  background:#161821;
+  padding:18px;
+  border-radius:12px;
+  min-height:180px;
+  white-space:pre-line;
+}
+button{
+  width:100%;
+  margin-top:8px;
+  padding:12px;
+  background:#23263a;
+  border:0;
+  color:white;
+  border-radius:8px;
+  cursor:pointer;
+}
+button:hover{background:#2f3550;}
+#stats{
+  font-size:13px;
+  opacity:0.8;
+  margin-bottom:10px;
+}
+#npcBox{
+  margin-top:10px;
+  background:#11131c;
+  padding:10px;
+  border-radius:10px;
+}
+</style>
+</head>
+<body>
+<div id="game">
+  <h2>Karantina Günlüğü: Şehir Çöktü</h2>
+  <div id="stats"></div>
+  <div id="scene"></div>
+  <div id="npcBox"></div>
+  <div id="choices"></div>
+</div>
+
+<script>
+let state = {
+  health: 100,
+  food: 3,
+  ammo: 2,
+  day: 1,
+  npc: null,
+  trust: 0,
+  quest: null
+};
+
+const scene = document.getElementById("scene");
+const choices = document.getElementById("choices");
+const stats = document.getElementById("stats");
+const npcBox = document.getElementById("npcBox");
+
+function updateStats(){
+  stats.innerText = `Gün:${state.day} | Sağlık:${state.health} | Yiyecek:${state.food} | Mermi:${state.ammo} | Güven:${state.trust}`;
+}
+
+function deathCheck(){
+  if(state.health <= 0 || state.food <= 0){
+    scene.innerText = "Oyun bitti. Şehir kazandı, sen kaybettin. Sistem seni pek umursamadı zaten.";
+    choices.innerHTML = `<button onclick='location.reload()'>Yeniden Başla</button>`;
+    npcBox.innerHTML = "";
+    return true;
+  }
+  return false;
+}
+
+function newDay(){
+  state.day++;
+  state.food--;
+  state.health -= 4;
+  updateStats();
+}
+
+function start(){
+  updateStats();
+  scene.innerText = "Karanlık bir apartman dairesindesin. Dışarıdan ara sıra çığlık benzeri sesler geliyor. İnsan mı, başka bir şey mi belli değil.";
+  npcBox.innerHTML = "";
+  choices.innerHTML = `
+    <button onclick="street()">Sokağa çık</button>
+    <button onclick="searchRoom()">Odayı ara</button>
+    <button onclick="sleep()">Uyumaya çalış</button>
+  `;
+}
+
+function sleep(){
+  newDay();
+  state.health += 5;
+  scene.innerText = "Zor da olsa uyudun. Rüyanda bile şehir seni bırakmadı.";
+  choices.innerHTML = `<button onclick='start()'>Devam</button>`;
+}
+
+function searchRoom(){
+  if(deathCheck()) return;
+  newDay();
+  state.food += 1;
+  state.ammo += 1;
+  scene.innerText = "Dolapta birkaç konser ve eski bir tabanca mermisi buldun. Evler artık market gibi çalışıyor.";
+  choices.innerHTML = `<button onclick='start()'>Geri</button>`;
+}
+
+function street(){
+  if(deathCheck()) return;
+  newDay();
+  scene.innerText = "Sokaklar boş değil. Sadece sessizler. Sessizlik burada iyi bir şey değil.";
+  choices.innerHTML = `
+    <button onclick="explore()">Keşfet</button>
+    <button onclick="encounterNPC()">Birini takip et</button>
+    <button onclick="start()">Geri dön</button>
+  `;
+}
+
+function explore(){
+  if(deathCheck()) return;
+  newDay();
+  let r = Math.random();
+  if(r > 0.6){
+    state.ammo++;
+    scene.innerText = "Bir askeri araçta mermi buldun. Kimse geri dönmemiş gibi.";
+  } else {
+    state.health -= 10;
+    scene.innerText = "Bir yaratık seni fark etti. Kaçtın ama çok zarif değildi.";
+  }
+  choices.innerHTML = `<button onclick='street()'>Devam</button>`;
+}
+
+// NPC SİSTEMİ
+function encounterNPC(){
+  if(deathCheck()) return;
+  newDay();
+
+  state.npc = {
+    name: "Mira",
+    mood: 0
+  };
+
+  scene.innerText = "Bir hayatta kalan görüyorsun. Silahı var ama sana doğrultmuyor. Henüz.";
+  npcBox.innerHTML = "NPC: Mira (temkinli)";
+
+  choices.innerHTML = `
+    <button onclick="talk1()">Konuş</button>
+    <button onclick="threaten()">Tehdit et</button>
+    <button onclick="leaveNPC()">Uzaklaş</button>
+  `;
+}
+
+function talk1(){
+  state.npc.mood++;
+  npcBox.innerHTML = "Mira: 'Burada tek başına olmak uzun sürmez. Ya ölürsün ya da değişirsin.'";
+  choices.innerHTML = `
+    <button onclick="talk2()">Devam et</button>
+    <button onclick="leaveNPC()">Git</button>
+  `;
+}
+
+function talk2(){
+  state.npc.mood++;
+  npcBox.innerHTML = "Mira: 'Güven diye bir şey kaldığını sanmıyorum ama... yine de yiyecek paylaşabilirim.'";
+
+  state.food += 2;
+  state.trust += 1;
+  updateStats();
+
+  choices.innerHTML = `
+    <button onclick="start()">Onunla ayrıl</button>
+  `;
+}
+
+function threaten(){
+  state.health -= 10;
+  npcBox.innerHTML = "Mira silahını kaldırdı. 'Yanlış seçim yaptın.'";
+  scene.innerText = "Bir çatışma yaşandı. Kaçarak kurtuldun.";
+  choices.innerHTML = `<button onclick='start()'>Kaç</button>`;
+}
+
+function leaveNPC(){
+  npcBox.innerHTML = "Mira seni izliyor ama konuşmuyor.";
+  scene.innerText = "Sessizce uzaklaştın. Bu dünyada bu bazen en iyi karar.";
+  choices.innerHTML = `<button onclick='start()'>Devam</button>`;
+}
+
+start();
+</script>
+</body>
+</html>
